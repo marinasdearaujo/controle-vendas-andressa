@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Negócio — Controle de Vendas</title>
+<style>
+  :root{
+    --verde:#0f7d5a; --verde-claro:#2fae82; --verde-suave:#e6f5ef;
+    --ouro:#d19a2a; --ouro-suave:#faf1dc;
+    --rosa:#c2557a; --rosa-suave:#fbeaf0;
+    --vermelho:#c94a45; --vermelho-suave:#fbeae9;
+    --tinta:#22312c; --cinza:#6b7d76; --linha:#e3ebe7;
+    --fundo:#f6f9f7; --card:#ffffff;
+    --sombra:0 2px 14px rgba(20,60,45,.07);
+    --raio:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--tinta);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{max-width:1080px;margin:0 auto;padding:0 14px 120px}
+
+  header.topo{padding:20px 4px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .marca{display:flex;flex-direction:column}
+  .marca b{font-size:20px;letter-spacing:-.3px}
+  .marca span{font-size:12.5px;color:var(--cinza)}
+  .btn-backup{display:flex;gap:8px}
+  .mini{background:var(--card);border:1px solid var(--linha);border-radius:10px;padding:8px 12px;font-size:12.5px;color:var(--tinta);cursor:pointer;font-weight:600}
+  .mini:hover{border-color:var(--verde-claro);color:var(--verde)}
+
+  /* Tabs */
+  nav.tabs{position:sticky;top:0;z-index:30;background:var(--fundo);display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{white-space:nowrap;border:none;background:transparent;color:var(--cinza);font-weight:600;font-size:14px;padding:9px 15px;border-radius:11px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.15s}
+  nav.tabs button .ic{font-size:16px}
+  nav.tabs button.on{background:var(--verde);color:#fff;box-shadow:var(--sombra)}
+
+  section.pag{display:none;animation:sobe .25s ease}
+  section.pag.on{display:block}
+  @keyframes sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h2.titulo{font-size:16px;margin:22px 4px 12px;display:flex;align-items:center;gap:8px}
+  h2.titulo small{font-weight:500;color:var(--cinza);font-size:12.5px}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi{background:var(--card);border-radius:var(--raio);padding:16px;box-shadow:var(--sombra);position:relative;overflow:hidden}
+  .kpi .lab{font-size:12.5px;color:var(--cinza);font-weight:600;display:flex;align-items:center;gap:6px}
+  .kpi .val{font-size:23px;font-weight:800;letter-spacing:-.5px;margin-top:6px}
+  .kpi .sub{font-size:11.5px;color:var(--cinza);margin-top:3px}
+  .kpi.destaque{background:linear-gradient(135deg,#0f7d5a,#2fae82);color:#fff}
+  .kpi.destaque .lab,.kpi.destaque .sub{color:rgba(255,255,255,.85)}
+  .kpi.alerta{background:var(--vermelho-suave)}
+  .kpi .val.pos{color:var(--verde)} .kpi .val.neg{color:var(--vermelho)}
+
+  .card{background:var(--card);border-radius:var(--raio);padding:18px;box-shadow:var(--sombra);margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+
+  /* Forms */
+  .form-linha{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end}
+  label.campo{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--tinta)}
+  label.campo small{font-weight:500;color:var(--cinza);font-size:11px}
+  input,select,textarea{font-family:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:#fff;color:var(--tinta);width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde-claro);box-shadow:0 0 0 3px var(--verde-suave)}
+  .btn{background:var(--verde);color:#fff;border:none;border-radius:11px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#0c6a4c}
+  .btn.sec{background:#fff;color:var(--verde);border:1.5px solid var(--verde)}
+  .btn.g{width:100%}
+
+  /* Tabelas */
+  .tabela-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--cinza);font-weight:700;padding:9px 10px;border-bottom:1.5px solid var(--linha)}
+  td{padding:11px 10px;border-bottom:1px solid var(--linha);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+  .tag.ml{background:#fff3cf;color:#9a6f00}
+  .tag.shopee{background:#ffe6dc;color:#c2410c}
+  .tag.outro{background:#e7edf4;color:#3a5169}
+  .lucro-pos{color:var(--verde);font-weight:700}
+  .lucro-neg{color:var(--vermelho);font-weight:700}
+  .del{color:var(--cinza);cursor:pointer;font-weight:700;border:none;background:none;font-size:15px;padding:4px 8px;border-radius:8px}
+  .del:hover{background:var(--vermelho-suave);color:var(--vermelho)}
+
+  .vazio{text-align:center;padding:34px 16px;color:var(--cinza)}
+  .vazio .em{font-size:34px;display:block;margin-bottom:8px}
+
+  /* Barras SVG simples */
+  .barras{display:flex;flex-direction:column;gap:10px}
+  .barra-item{display:flex;flex-direction:column;gap:4px}
+  .barra-top{display:flex;justify-content:space-between;font-size:12.5px}
+  .barra-top b{font-weight:700}
+  .barra-bg{background:var(--verde-suave);border-radius:8px;height:11px;overflow:hidden}
+  .barra-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#2fae82,#0f7d5a)}
+
+  /* Precificação resultado */
+  .resultado{background:var(--verde-suave);border-radius:var(--raio);padding:18px;margin-top:14px}
+  .resultado.ruim{background:var(--vermelho-suave)}
+  .resultado .big{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .linha-detalhe{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-bottom:1px dashed rgba(0,0,0,.08)}
+  .linha-detalhe:last-child{border-bottom:none}
+  .linha-detalhe.total{font-weight:800;font-size:15px;border-top:2px solid rgba(0,0,0,.12);border-bottom:none;padding-top:9px;margin-top:4px}
+
+  /* Meta */
+  .meta-card{background:linear-gradient(135deg,#c2557a,#d19a2a);color:#fff;border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+  .meta-card .motivo{font-size:14px;opacity:.95;margin-bottom:14px;font-style:italic}
+  .meta-prog{background:rgba(255,255,255,.25);border-radius:20px;height:16px;overflow:hidden;margin:10px 0 6px}
+  .meta-prog-fill{height:100%;background:#fff;border-radius:20px;transition:width .6s}
+  .meta-nums{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+
+  .dica{background:var(--ouro-suave);border-left:4px solid var(--ouro);border-radius:10px;padding:12px 14px;font-size:13px;color:#7a5a10;margin-top:12px}
+  .dica b{color:#5f4409}
+
+  .config-taxa{border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:12px}
+  .config-taxa h4{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+
+  footer.rodape{text-align:center;color:var(--cinza);font-size:12px;padding:30px 0 10px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--tinta);color:#fff;padding:12px 20px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;transition:.3s;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topo">
+    <div class="marca">
+      <b>💚 Meu Negócio</b>
+      <span>Controle de vendas • Mercado Livre & Shopee</span>
+    </div>
+    <div class="btn-backup">
+      <button class="mini" onclick="exportar()">⬇ Backup</button>
+      <button class="mini" onclick="document.getElementById('importar').click()">⬆ Restaurar</button>
+      <input type="file" id="importar" accept=".json" style="display:none" onchange="importar(event)">
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-p="painel"><span class="ic">📊</span>Painel</button>
+    <button data-p="vendas"><span class="ic">🛒</span>Vendas</button>
+    <button data-p="produtos"><span class="ic">📦</span>Produtos</button>
+    <button data-p="despesas"><span class="ic">💸</span>Despesas</button>
+    <button data-p="preco"><span class="ic">🏷️</span>Preço certo</button>
+    <button data-p="config"><span class="ic">⚙️</span>Ajustes</button>
+  </nav>
+
+  <!-- ================= PAINEL ================= -->
+  <section class="pag on" id="painel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 4px 6px">
+      <h2 class="titulo" style="margin:0">Seu mês <small id="mesLabel"></small></h2>
+      <select id="filtroMes" style="max-width:200px" onchange="render()"></select>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <h2 class="titulo" style="margin:0 0 12px">🏆 Produtos que mais dão lucro</h2>
+        <div id="rankProdutos" class="barras"></div>
+      </div>
+      <div class="card">
+        <h2 class="titulo" style="margin:0 0 12px">⚖️ Onde você vende melhor</h2>
+        <div id="compPlataforma" class="barras"></div>
+        <div class="dica" id="dicaPlataforma" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="titulo" style="margin:0 0 12px">📈 Lucro dos últimos meses</h2>
+      <div id="graficoMeses"></div>
+    </div>
+
+    <div class="meta-card" id="metaCard"></div>
+  </section>
+
+  <!-- ================= VENDAS ================= -->
+  <section class="pag" id="vendas">
+    <h2 class="titulo">Registrar venda <small>lançe assim que vender — o lucro é calculado sozinho</small></h2>
+    <div class="card">
+      <div class="form-linha">
+        <label class="campo">Produto
+          <select id="v_prod"></select>
+        </label>
+        <label class="campo">Plataforma
+          <select id="v_plat">
+            <option value="ML">Mercado Livre</option>
+            <option value="Shopee">Shopee</option>
+            <option value="Outro">Outro / Direto</option>
+          </select>
+        </label>
+        <label class="campo">Qtd
+          <input type="number" id="v_qtd" value="1" min="1">
+        </label>
+        <label class="campo">Preço de venda (un) <small>o que o cliente pagou</small>
+          <input type="number" id="v_preco" step="0.01" placeholder="0,00">
+        </label>
+        <label class="campo">Frete que VOCÊ pagou <small>0 se foi o cliente</small>
+          <input type="number" id="v_frete" step="0.01" value="0">
+        </label>
+        <label class="campo">Custo de anúncio <small>opcional</small>
+          <input type="number" id="v_ads" step="0.01" value="0">
+        </label>
+        <label class="campo">Data
+          <input type="date" id="v_data">
+        </label>
+      </div>
+      <div id="v_previa" style="margin:14px 0 4px;font-size:13.5px"></div>
+      <button class="btn g" onclick="addVenda()">Registrar venda</button>
+    </div>
+
+    <h2 class="titulo">Vendas registradas <small id="v_total"></small></h2>
+    <div class="card" style="padding:8px">
+      <div class="tabela-wrap">
+        <table id="tbVendas"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRODUTOS ================= -->
+  <section class="pag" id="produtos">
+    <h2 class="titulo">Cadastrar produto <small>o custo é a base de tudo — capriche aqui</small></h2>
+    <div class="card">
+      <div class="form-linha">
+        <label class="campo">Nome do produto
+          <input type="text" id="p_nome" placeholder="Ex: Kit organizador">
+        </label>
+        <label class="campo">Custo por unidade <small>quanto VOCÊ paga</small>
+          <input type="number" id="p_custo" step="0.01" placeholder="0,00">
+        </label>
+        <label class="campo">Embalagem por un <small>caixa, plástico...</small>
+          <input type="number" id="p_emb" step="0.01" value="0">
+        </label>
+        <label class="campo">Estoque atual
+          <input type="number" id="p_estoque" value="0" min="0">
+        </label>
+      </div>
+      <button class="btn g" style="margin-top:12px" onclick="addProduto()">Cadastrar produto</button>
+    </div>
+
+    <h2 class="titulo">Meus produtos <small id="p_total"></small></h2>
+    <div class="card" style="padding:8px">
+      <div class="tabela-wrap"><table id="tbProdutos"></table></div>
+    </div>
+  </section>
+
+  <!-- ================= DESPESAS ================= -->
+  <section class="pag" id="despesas">
+    <h2 class="titulo">Registrar despesa <small>tudo que sai e não é custo do produto</small></h2>
+    <div class="card">
+      <div class="form-linha">
+        <label class="campo">Descrição
+          <input type="text" id="d_desc" placeholder="Ex: Internet, fita, etiquetas">
+        </label>
+        <label class="campo">Categoria
+          <select id="d_cat">
+            <option>Embalagem & envio</option>
+            <option>Anúncios / marketing</option>
+            <option>Ferramentas & apps</option>
+            <option>Impostos / MEI</option>
+            <option>Estrutura (internet, energia)</option>
+            <option>Outros</option>
+          </select>
+        </label>
+        <label class="campo">Tipo
+          <select id="d_tipo"><option value="variavel">Variável</option><option value="fixa">Fixa (todo mês)</option></select>
+        </label>
+        <label class="campo">Valor
+          <input type="number" id="d_valor" step="0.01" placeholder="0,00">
+        </label>
+        <label class="campo">Data
+          <input type="date" id="d_data">
+        </label>
+      </div>
+      <button class="btn g" style="margin-top:12px" onclick="addDespesa()">Registrar despesa</button>
+    </div>
+
+    <h2 class="titulo">Despesas <small id="d_total"></small></h2>
+    <div class="card" style="padding:8px">
+      <div class="tabela-wrap"><table id="tbDespesas"></table></div>
+    </div>
+  </section>
+
+  <!-- ================= PREÇO CERTO ================= -->
+  <section class="pag" id="preco">
+    <h2 class="titulo">Calculadora de preço <small>descubra por quanto vender pra ter lucro de verdade</small></h2>
+
+    <div class="grid2">
+      <div class="card">
+        <h4 style="margin-bottom:12px">💡 Quero vender com lucro de quanto?</h4>
+        <label class="campo" style="margin-bottom:10px">Produto (ou custo manual)
+          <select id="c_prod" onchange="preencheCusto()"></select>
+        </label>
+        <div class="form-linha">
+          <label class="campo">Custo total do produto
+            <input type="number" id="c_custo" step="0.01" placeholder="0,00">
+          </label>
+          <label class="campo">Plataforma
+            <select id="c_plat"><option value="ML">Mercado Livre</option><option value="Shopee">Shopee</option></select>
+          </label>
+          <label class="campo">Margem de lucro desejada
+            <select id="c_margem">
+              <option value="10">10%</option><option value="15">15%</option>
+              <option value="20" selected>20%</option><option value="30">30%</option>
+              <option value="40">40%</option><option value="50">50%</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn g" style="margin-top:12px" onclick="calcPreco()">Calcular preço ideal</button>
+        <div id="c_resultado"></div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin-bottom:12px">🔍 Já tenho um preço — dá lucro?</h4>
+        <div class="form-linha">
+          <label class="campo">Custo total do produto
+            <input type="number" id="r_custo" step="0.01" placeholder="0,00">
+          </label>
+          <label class="campo">Preço que quero cobrar
+            <input type="number" id="r_preco" step="0.01" placeholder="0,00">
+          </label>
+          <label class="campo">Plataforma
+            <select id="r_plat"><option value="ML">Mercado Livre</option><option value="Shopee">Shopee</option></select>
+          </label>
+        </div>
+        <button class="btn g" style="margin-top:12px" onclick="calcReverso()">Ver o lucro real</button>
+        <div id="r_resultado"></div>
+      </div>
+    </div>
+    <div class="dica">
+      <b>Por que isso importa:</b> o maior erro de quem começa é olhar só "vendi por R$50, custou R$30, lucrei R$20". As plataformas cobram comissão + taxa fixa + às vezes o frete. Essa calculadora já desconta tudo isso — o número que aparece é o que <b>realmente</b> entra no seu bolso.
+    </div>
+  </section>
+
+  <!-- ================= AJUSTES ================= -->
+  <section class="pag" id="config">
+    <h2 class="titulo">Taxas das plataformas <small>ajuste conforme a sua categoria/conta</small></h2>
+    <div class="card">
+      <div class="config-taxa">
+        <h4><span class="tag ml">Mercado Livre</span></h4>
+        <div class="form-linha">
+          <label class="campo">Comissão %
+            <input type="number" id="cfg_ml_com" step="0.1">
+          </label>
+          <label class="campo">Taxa fixa por venda (R$) <small>itens abaixo de R$79</small>
+            <input type="number" id="cfg_ml_fixo" step="0.01">
+          </label>
+          <label class="campo">Cobrar frete acima de (R$)
+            <input type="number" id="cfg_ml_frete" step="1">
+          </label>
+        </div>
+      </div>
+      <div class="config-taxa">
+        <h4><span class="tag shopee">Shopee</span></h4>
+        <div class="form-linha">
+          <label class="campo">Comissão % <small>base + programas</small>
+            <input type="number" id="cfg_sh_com" step="0.1">
+          </label>
+          <label class="campo">Taxa fixa por item (R$)
+            <input type="number" id="cfg_sh_fixo" step="0.01">
+          </label>
+          <label class="campo">Teto da comissão (R$) <small>0 = sem teto</small>
+            <input type="number" id="cfg_sh_teto" step="1">
+          </label>
+        </div>
+      </div>
+      <button class="btn g" onclick="salvarTaxas()">Salvar taxas</button>
+      <div class="dica">As taxas mudam por categoria e mudam de tempos em tempos. Os valores que já deixei são uma média realista pra 2026 — confira na sua conta e ajuste. Depois de salvar, todos os cálculos passam a usar esses números.</div>
+    </div>
+
+    <h2 class="titulo">Minha meta 💗 <small>o porquê de tudo isso</small></h2>
+    <div class="card">
+      <div class="form-linha">
+        <label class="campo">Quanto quero lucrar por mês (R$)
+          <input type="number" id="cfg_meta" step="50" placeholder="Ex: 2000">
+        </label>
+        <label class="campo" style="flex:2">Por que essa meta importa pra mim
+          <input type="text" id="cfg_motivo" placeholder="Ex: contribuir em casa e ter meu próprio dinheiro">
+        </label>
+      </div>
+      <button class="btn g" style="margin-top:12px" onclick="salvarMeta()">Salvar minha meta</button>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <p style="font-size:13.5px;color:var(--cinza);margin-bottom:12px">Seus dados ficam só neste aparelho. Faça um backup de vez em quando pra não perder nada. 💾</p>
+      <button class="btn sec" onclick="exportar()">Baixar backup agora</button>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    Feito com carinho pra você conquistar seu espaço. Um dia de cada vez. 💚
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ ESTADO ============ */
+const KEY='meunegocio_v1';
+let db = carregar();
+
+function carregar(){
+  const raw = localStorage.getItem(KEY);
+  if(raw){ try{ return JSON.parse(raw); }catch(e){} }
+  return {
+    produtos:[], vendas:[], despesas:[],
+    config:{
+      ML:{com:14, fixo:6.75, freteMin:79},
+      Shopee:{com:20, fixo:4, teto:100},
+      metaValor:0, metaMotivo:''
+    }
+  };
+}
+function salvar(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function uid(){ return Date.now().toString(36)+Math.floor(performance.now()*1000%1000).toString(36); }
+const money = n => (n<0?'-':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = n => n.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:1})+'%';
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ============ CÁLCULO DE TAXAS ============ */
+// Retorna as taxas cobradas pela plataforma para uma venda
+function taxasVenda(plataforma, precoUnit, qtd, fretePago){
+  const c = db.config;
+  const receita = precoUnit*qtd;
+  let comissao=0, taxaFixa=0, frete=fretePago||0;
+  if(plataforma==='ML'){
+    comissao = receita * (c.ML.com/100);
+    if(precoUnit < c.ML.freteMin){ taxaFixa = c.ML.fixo * qtd; }
+  } else if(plataforma==='Shopee'){
+    comissao = receita * (c.Shopee.com/100);
+    if(c.Shopee.teto>0 && comissao > c.Shopee.teto*qtd) comissao = c.Shopee.teto*qtd;
+    taxaFixa = c.Shopee.fixo * qtd;
+  }
+  return {comissao, taxaFixa, frete, total: comissao+taxaFixa+frete};
+}
+
+// custo total de um produto (produto + embalagem)
+function custoProduto(prodId){
+  const p = db.produtos.find(x=>x.id===prodId);
+  if(!p) return 0;
+  return (p.custo||0)+(p.emb||0);
+}
+
+// lucro líquido de uma venda
+function lucroVenda(v){
+  const receita = v.preco*v.qtd;
+  const custo = custoProduto(v.prodId)*v.qtd;
+  const tx = taxasVenda(v.plat, v.preco, v.qtd, v.frete);
+  const ads = v.ads||0;
+  return receita - custo - tx.total - ads;
+}
+
+/* ============ NAV ============ */
+document.querySelectorAll('#tabs button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.pag').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.p).classList.add('on');
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+});
+
+/* ============ PRODUTOS ============ */
+function addProduto(){
+  const nome=document.getElementById('p_nome').value.trim();
+  const custo=parseFloat(document.getElementById('p_custo').value)||0;
+  const emb=parseFloat(document.getElementById('p_emb').value)||0;
+  const estoque=parseInt(document.getElementById('p_estoque').value)||0;
+  if(!nome){ toast('Dê um nome ao produto 🙂'); return; }
+  db.produtos.push({id:uid(),nome,custo,emb,estoque});
+  salvar();
+  document.getElementById('p_nome').value='';document.getElementById('p_custo').value='';
+  document.getElementById('p_emb').value='0';document.getElementById('p_estoque').value='0';
+  toast('Produto cadastrado 👏');
+  render();
+}
+function delProduto(id){
+  if(!confirm('Apagar este produto? As vendas já registradas continuam.')) return;
+  db.produtos=db.produtos.filter(p=>p.id!==id); salvar(); render();
+}
+function renderProdutos(){
+  const t=document.getElementById('tbProdutos');
+  document.getElementById('p_total').textContent = db.produtos.length? db.produtos.length+' cadastrados':'';
+  if(!db.produtos.length){ t.innerHTML='<tbody><tr><td><div class="vazio"><span class="em">📦</span>Nenhum produto ainda.<br>Cadastre o primeiro aí em cima.</div></td></tr></tbody>'; return; }
+  let h='<thead><tr><th>Produto</th><th>Custo total</th><th>Estoque</th><th></th></tr></thead><tbody>';
+  db.produtos.forEach(p=>{
+    h+=`<tr><td><b>${esc(p.nome)}</b></td><td>${money((p.custo||0)+(p.emb||0))}</td>
+    <td>${p.estoque||0} un</td><td style="text-align:right"><button class="del" onclick="delProduto('${p.id}')">✕</button></td></tr>`;
+  });
+  t.innerHTML=h+'</tbody>';
+}
+
+/* ============ VENDAS ============ */
+function preencheSelects(){
+  const opts = db.produtos.length
+    ? db.produtos.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')
+    : '<option value="">Cadastre um produto primeiro</option>';
+  document.getElementById('v_prod').innerHTML=opts;
+  document.getElementById('c_prod').innerHTML='<option value="">— digitar custo manual —</option>'+
+    db.produtos.map(p=>`<option value="${p.id}">${esc(p.nome)} (${money((p.custo||0)+(p.emb||0))})</option>`).join('');
+}
+function previaVenda(){
+  const prodId=document.getElementById('v_prod').value;
+  const plat=document.getElementById('v_plat').value;
+  const qtd=parseInt(document.getElementById('v_qtd').value)||0;
+  const preco=parseFloat(document.getElementById('v_preco').value)||0;
+  const frete=parseFloat(document.getElementById('v_frete').value)||0;
+  const ads=parseFloat(document.getElementById('v_ads').value)||0;
+  const el=document.getElementById('v_previa');
+  if(!prodId||!preco||!qtd){ el.innerHTML=''; return; }
+  const l = lucroVenda({prodId,plat,qtd,preco,frete,ads});
+  const tx = taxasVenda(plat,preco,qtd,frete);
+  const receita=preco*qtd, custo=custoProduto(prodId)*qtd;
+  const marg = receita? (l/receita*100):0;
+  const cor = l>=0?'var(--verde)':'var(--vermelho)';
+  el.innerHTML=`<div style="background:${l>=0?'var(--verde-suave)':'var(--vermelho-suave)'};border-radius:12px;padding:12px 14px">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--cinza)"><span>Recebe ${money(receita)}</span><span>− custo ${money(custo)} · taxas ${money(tx.total)}${ads?' · ads '+money(ads):''}</span></div>
+    <div style="font-size:19px;font-weight:800;color:${cor};margin-top:4px">Lucro: ${money(l)} <span style="font-size:13px;font-weight:600">(${pct(marg)})</span></div>
+  </div>`;
+}
+['v_prod','v_plat','v_qtd','v_preco','v_frete','v_ads'].forEach(id=>{
+  document.addEventListener('input',e=>{ if(e.target.id===id) previaVenda(); });
+});
+function addVenda(){
+  const prodId=document.getElementById('v_prod').value;
+  const plat=document.getElementById('v_plat').value;
+  const qtd=parseInt(document.getElementById('v_qtd').value)||0;
+  const preco=parseFloat(document.getElementById('v_preco').value)||0;
+  const frete=parseFloat(document.getElementById('v_frete').value)||0;
+  const ads=parseFloat(document.getElementById('v_ads').value)||0;
+  const data=document.getElementById('v_data').value||hoje();
+  if(!prodId){ toast('Escolha (ou cadastre) um produto'); return; }
+  if(!preco){ toast('Informe o preço de venda'); return; }
+  db.vendas.push({id:uid(),prodId,plat,qtd,preco,frete,ads,data});
+  // baixa estoque
+  const p=db.produtos.find(x=>x.id===prodId); if(p){ p.estoque=Math.max(0,(p.estoque||0)-qtd); }
+  salvar();
+  document.getElementById('v_preco').value='';document.getElementById('v_frete').value='0';
+  document.getElementById('v_ads').value='0';document.getElementById('v_qtd').value='1';
+  document.getElementById('v_previa').innerHTML='';
+  toast('Venda registrada 🎉');
+  render();
+}
+function delVenda(id){
+  db.vendas=db.vendas.filter(v=>v.id!==id); salvar(); render();
+}
+function renderVendas(){
+  const t=document.getElementById('tbVendas');
+  const vs=[...db.vendas].sort((a,b)=>b.data.localeCompare(a.data));
+  document.getElementById('v_total').textContent = vs.length? vs.length+' vendas':'';
+  if(!vs.length){ t.innerHTML='<tbody><tr><td><div class="vazio"><span class="em">🛒</span>Nenhuma venda registrada ainda.<br>Sua primeira venda entra aqui!</div></td></tr></tbody>'; return; }
+  let h='<thead><tr><th>Data</th><th>Produto</th><th>Onde</th><th>Qtd</th><th>Venda</th><th>Lucro</th><th></th></tr></thead><tbody>';
+  vs.forEach(v=>{
+    const p=db.produtos.find(x=>x.id===v.prodId);
+    const l=lucroVenda(v);
+    const tagc = v.plat==='ML'?'ml':v.plat==='Shopee'?'shopee':'outro';
+    const tagn = v.plat==='ML'?'ML':v.plat;
+    h+=`<tr><td>${fmtData(v.data)}</td><td>${p?esc(p.nome):'<i>removido</i>'}</td>
+    <td><span class="tag ${tagc}">${tagn}</span></td><td>${v.qtd}</td><td>${money(v.preco*v.qtd)}</td>
+    <td class="${l>=0?'lucro-pos':'lucro-neg'}">${money(l)}</td>
+    <td style="text-align:right"><button class="del" onclick="delVenda('${v.id}')">✕</button></td></tr>`;
+  });
+  t.innerHTML=h+'</tbody>';
+}
+
+/* ============ DESPESAS ============ */
+function addDespesa(){
+  const desc=document.getElementById('d_desc').value.trim();
+  const cat=document.getElementById('d_cat').value;
+  const tipo=document.getElementById('d_tipo').value;
+  const valor=parseFloat(document.getElementById('d_valor').value)||0;
+  const data=document.getElementById('d_data').value||hoje();
+  if(!desc||!valor){ toast('Preencha descrição e valor'); return; }
+  db.despesas.push({id:uid(),desc,cat,tipo,valor,data});
+  salvar();
+  document.getElementById('d_desc').value='';document.getElementById('d_valor').value='';
+  toast('Despesa registrada');
+  render();
+}
+function delDespesa(id){ db.despesas=db.despesas.filter(d=>d.id!==id); salvar(); render(); }
+function renderDespesas(){
+  const t=document.getElementById('tbDespesas');
+  const ds=[...db.despesas].sort((a,b)=>b.data.localeCompare(a.data));
+  const soma=ds.reduce((s,d)=>s+d.valor,0);
+  document.getElementById('d_total').textContent = ds.length? money(soma)+' no total':'';
+  if(!ds.length){ t.innerHTML='<tbody><tr><td><div class="vazio"><span class="em">💸</span>Nenhuma despesa registrada.<br>Aqui vai o que sai além do custo dos produtos.</div></td></tr></tbody>'; return; }
+  let h='<thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th></th></tr></thead><tbody>';
+  ds.forEach(d=>{
+    h+=`<tr><td>${fmtData(d.data)}</td><td><b>${esc(d.desc)}</b></td><td>${esc(d.cat)}</td>
+    <td>${d.tipo==='fixa'?'Fixa':'Variável'}</td><td>${money(d.valor)}</td>
+    <td style="text-align:right"><button class="del" onclick="delDespesa('${d.id}')">✕</button></td></tr>`;
+  });
+  t.innerHTML=h+'</tbody>';
+}
+
+/* ============ PRECIFICAÇÃO ============ */
+function preencheCusto(){
+  const id=document.getElementById('c_prod').value;
+  if(id){ document.getElementById('c_custo').value=custoProduto(id).toFixed(2); }
+}
+// Preço ideal p/ margem alvo, resolvendo taxas percentuais
+function calcPreco(){
+  const custo=parseFloat(document.getElementById('c_custo').value)||0;
+  const plat=document.getElementById('c_plat').value;
+  const margem=parseFloat(document.getElementById('c_margem').value)/100;
+  const c=db.config;
+  if(!custo){ toast('Informe o custo do produto'); return; }
+  const comPct = (plat==='ML'?c.ML.com:c.Shopee.com)/100;
+  // preço P tal que: lucro = P - custo - P*comPct - fixo = margem*P
+  // P(1 - comPct - margem) = custo + fixo   (usando taxa fixa; frete não estimado aqui)
+  let fixo = plat==='ML' ? c.ML.fixo : c.Shopee.fixo;
+  // ML só cobra fixo abaixo de R$79 — resolvemos e checamos depois
+  let denom = 1 - comPct - margem;
+  const el=document.getElementById('c_resultado');
+  if(denom<=0){ el.innerHTML=`<div class="resultado ruim"><b>Combinação impossível 😅</b><br>A comissão (${pct(comPct*100)}) + margem desejada passam de 100%. Reduza a margem alvo.</div>`; return; }
+  let preco=(custo+fixo)/denom;
+  // se ML e preço deu >=79, não há taxa fixa
+  if(plat==='ML' && preco>=c.ML.freteMin){ preco=custo/denom; }
+  const tx=taxasVenda(plat,preco,1,0);
+  const lucro=preco-custo-tx.total;
+  el.innerHTML=`<div class="resultado">
+    <div style="font-size:12.5px;color:var(--cinza);font-weight:700">VENDA POR</div>
+    <div class="big" style="color:var(--verde)">${money(preco)}</div>
+    <div class="linha-detalhe"><span>Seu custo</span><span>${money(custo)}</span></div>
+    <div class="linha-detalhe"><span>Comissão ${plat} (${pct(comPct*100)})</span><span>−${money(tx.comissao)}</span></div>
+    ${tx.taxaFixa?`<div class="linha-detalhe"><span>Taxa fixa</span><span>−${money(tx.taxaFixa)}</span></div>`:''}
+    <div class="linha-detalhe total"><span>Lucro no bolso</span><span style="color:var(--verde)">${money(lucro)} (${pct(lucro/preco*100)})</span></div>
+  </div>`;
+}
+function calcReverso(){
+  const custo=parseFloat(document.getElementById('r_custo').value)||0;
+  const preco=parseFloat(document.getElementById('r_preco').value)||0;
+  const plat=document.getElementById('r_plat').value;
+  if(!custo||!preco){ toast('Preencha custo e preço'); return; }
+  const tx=taxasVenda(plat,preco,1,0);
+  const lucro=preco-custo-tx.total;
+  const marg=lucro/preco*100;
+  const ok=lucro>0;
+  document.getElementById('r_resultado').innerHTML=`<div class="resultado ${ok?'':'ruim'}">
+    <div style="font-size:12.5px;color:var(--cinza);font-weight:700">LUCRO REAL</div>
+    <div class="big" style="color:${ok?'var(--verde)':'var(--vermelho)'}">${money(lucro)}</div>
+    <div class="linha-detalhe"><span>Recebe</span><span>${money(preco)}</span></div>
+    <div class="linha-detalhe"><span>Custo</span><span>−${money(custo)}</span></div>
+    <div class="linha-detalhe"><span>Comissão ${plat}</span><span>−${money(tx.comissao)}</span></div>
+    ${tx.taxaFixa?`<div class="linha-detalhe"><span>Taxa fixa</span><span>−${money(tx.taxaFixa)}</span></div>`:''}
+    <div class="linha-detalhe total"><span>Margem</span><span style="color:${ok?'var(--verde)':'var(--vermelho)'}">${pct(marg)}</span></div>
+    ${ok?'':'<div style="margin-top:10px;font-size:13px;color:var(--vermelho)"><b>Atenção:</b> nesse preço você sai no prejuízo. Suba o preço ou reduza o custo.</div>'}
+  </div>`;
+}
+
+/* ============ PAINEL ============ */
+function mesesComDados(){
+  const set=new Set();
+  db.vendas.forEach(v=>set.add(v.data.slice(0,7)));
+  db.despesas.forEach(d=>set.add(d.data.slice(0,7)));
+  set.add(hoje().slice(0,7));
+  return [...set].sort().reverse();
+}
+function renderFiltroMes(){
+  const sel=document.getElementById('filtroMes');
+  const cur=sel.value;
+  const meses=mesesComDados();
+  sel.innerHTML='<option value="tudo">Tudo (geral)</option>'+meses.map(m=>`<option value="${m}">${nomeMes(m)}</option>`).join('');
+  sel.value = cur || meses[0] || 'tudo';
+}
+function filtrar(arr, mes){ return mes==='tudo'?arr:arr.filter(x=>x.data.slice(0,7)===mes); }
+
+function renderPainel(){
+  const mes=document.getElementById('filtroMes').value||'tudo';
+  document.getElementById('mesLabel').textContent = mes==='tudo'?'(visão geral)':nomeMes(mes);
+  const vendas=filtrar(db.vendas,mes);
+  const despesas=filtrar(db.despesas,mes);
+
+  const faturamento=vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
+  const lucroBruto=vendas.reduce((s,v)=>s+lucroVenda(v),0); // já desconta custo+taxas+ads da venda
+  const despTotal=despesas.reduce((s,d)=>s+d.valor,0);
+  const lucroLiquido=lucroBruto-despTotal;
+  const margem=faturamento?lucroLiquido/faturamento*100:0;
+  const nVendas=vendas.reduce((s,v)=>s+v.qtd,0);
+  const ticket=vendas.length?faturamento/vendas.length:0;
+
+  const kpis=document.getElementById('kpis');
+  kpis.innerHTML=`
+    <div class="kpi"><div class="lab">💰 Faturamento</div><div class="val">${money(faturamento)}</div><div class="sub">${nVendas} itens em ${vendas.length} vendas</div></div>
+    <div class="kpi"><div class="lab">🏷️ Custos + taxas</div><div class="val">${money(faturamento-lucroBruto)}</div><div class="sub">produtos, comissões, frete, ads</div></div>
+    <div class="kpi"><div class="lab">💸 Despesas do mês</div><div class="val">${money(despTotal)}</div><div class="sub">fixas e variáveis</div></div>
+    <div class="kpi destaque"><div class="lab">✨ Lucro líquido</div><div class="val">${money(lucroLiquido)}</div><div class="sub">margem de ${pct(margem)} · o que sobra pra você</div></div>
+    <div class="kpi"><div class="lab">🎫 Ticket médio</div><div class="val">${money(ticket)}</div><div class="sub">por venda</div></div>`;
+
+  renderRankProdutos(vendas);
+  renderComparativo(vendas);
+  renderGraficoMeses();
+  renderMeta(mes,lucroLiquido);
+}
+
+function renderRankProdutos(vendas){
+  const map={};
+  vendas.forEach(v=>{
+    const p=db.produtos.find(x=>x.id===v.prodId);
+    const nome=p?p.nome:'Removido';
+    map[nome]=(map[nome]||0)+lucroVenda(v);
+  });
+  const arr=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const el=document.getElementById('rankProdutos');
+  if(!arr.length){ el.innerHTML='<div class="vazio" style="padding:18px"><span class="em">🏆</span>Registre vendas pra ver seus campeões.</div>'; return; }
+  const max=Math.max(...arr.map(a=>Math.abs(a[1])),1);
+  el.innerHTML=arr.map(([n,l])=>`
+    <div class="barra-item"><div class="barra-top"><span>${esc(n)}</span><b class="${l>=0?'lucro-pos':'lucro-neg'}">${money(l)}</b></div>
+    <div class="barra-bg"><div class="barra-fill" style="width:${Math.abs(l)/max*100}%;${l<0?'background:linear-gradient(90deg,#e08582,#c94a45)':''}"></div></div></div>`).join('');
+}
+
+function renderComparativo(vendas){
+  const plats={ML:{fat:0,luc:0,n:0},Shopee:{fat:0,luc:0,n:0},Outro:{fat:0,luc:0,n:0}};
+  vendas.forEach(v=>{ const k=plats[v.plat]?v.plat:'Outro'; plats[k].fat+=v.preco*v.qtd; plats[k].luc+=lucroVenda(v); plats[k].n++; });
+  const el=document.getElementById('compPlataforma');
+  const ativos=Object.entries(plats).filter(([k,v])=>v.n>0);
+  if(!ativos.length){ el.innerHTML='<div class="vazio" style="padding:18px"><span class="em">⚖️</span>Sem vendas neste período.</div>'; return; }
+  const max=Math.max(...ativos.map(([k,v])=>v.fat),1);
+  const nomes={ML:'Mercado Livre',Shopee:'Shopee',Outro:'Outro/Direto'};
+  el.innerHTML=ativos.map(([k,v])=>{
+    const margem=v.fat?v.luc/v.fat*100:0;
+    return `<div class="barra-item"><div class="barra-top"><span>${nomes[k]} <small style="color:var(--cinza)">(${v.n} vendas · margem ${pct(margem)})</small></span><b>${money(v.fat)}</b></div>
+    <div class="barra-bg"><div class="barra-fill" style="width:${v.fat/max*100}%"></div></div></div>`;
+  }).join('');
+  // dica de qual dá mais margem
+  if(ativos.length>1){
+    const best=ativos.map(([k,v])=>[nomes[k],v.fat?v.luc/v.fat*100:0]).sort((a,b)=>b[1]-a[1])[0];
+    const d=document.getElementById('dicaPlataforma');
+    d.style.display='block';
+    d.innerHTML=`<b>${best[0]}</b> é onde sobra mais margem pra você (${pct(best[1])}). Vale priorizar seus melhores produtos por lá.`;
+  } else { document.getElementById('dicaPlataforma').style.display='none'; }
+}
+
+function renderGraficoMeses(){
+  const map={};
+  db.vendas.forEach(v=>{ const m=v.data.slice(0,7); map[m]=(map[m]||0)+lucroVenda(v); });
+  db.despesas.forEach(d=>{ const m=d.data.slice(0,7); map[m]=(map[m]||0)-d.valor; });
+  const meses=Object.keys(map).sort().slice(-6);
+  const el=document.getElementById('graficoMeses');
+  if(!meses.length){ el.innerHTML='<div class="vazio"><span class="em">📈</span>Seu histórico de lucro aparece aqui conforme você registra.</div>'; return; }
+  const vals=meses.map(m=>map[m]);
+  const max=Math.max(...vals.map(Math.abs),1);
+  const W=Math.max(meses.length*70,300), H=170, base=H-28, top=14;
+  let bars='';
+  meses.forEach((m,i)=>{
+    const v=map[m]; const h=Math.abs(v)/max*(base-top);
+    const x=i*(W/meses.length)+ (W/meses.length)/2;
+    const bw=Math.min(46,(W/meses.length)*0.5);
+    const y=v>=0?base-h:base;
+    const cor=v>=0?'#2fae82':'#c94a45';
+    bars+=`<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${h||1}" rx="6" fill="${cor}"/>
+    <text x="${x}" y="${v>=0?y-6:y+h+14}" text-anchor="middle" font-size="11" font-weight="700" fill="${cor}">${(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})}k</text>
+    <text x="${x}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="#6b7d76">${nomeMesCurto(m)}</text>`;
+  });
+  el.innerHTML=`<div style="overflow-x:auto"><svg width="${W}" height="${H}" style="max-width:100%;min-width:${W}px">
+    <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="#e3ebe7"/>${bars}</svg></div>`;
+}
+
+function renderMeta(mes,lucroLiquido){
+  const el=document.getElementById('metaCard');
+  const meta=db.config.metaValor||0;
+  if(!meta){
+    el.innerHTML=`<div style="text-align:center"><div style="font-size:15px;font-weight:700;margin-bottom:6px">🎯 Defina sua meta do mês</div>
+    <div style="opacity:.9;font-size:13.5px;margin-bottom:12px">Ter um número claro muda tudo. Em "Ajustes", diga quanto quer lucrar por mês e o porquê.</div></div>`;
+    return;
+  }
+  // pra meta, considerar lucro do mês selecionado (ou mês atual se "tudo")
+  let lucroMes=lucroLiquido;
+  if(mes==='tudo'){
+    const m=hoje().slice(0,7);
+    const lb=db.vendas.filter(v=>v.data.slice(0,7)===m).reduce((s,v)=>s+lucroVenda(v),0);
+    const dp=db.despesas.filter(d=>d.data.slice(0,7)===m).reduce((s,d)=>s+d.valor,0);
+    lucroMes=lb-dp;
+  }
+  const prog=Math.max(0,Math.min(100,lucroMes/meta*100));
+  const falta=meta-lucroMes;
+  el.innerHTML=`
+    <div style="font-size:15px;font-weight:800;margin-bottom:2px">🎯 Meta: ${money(meta)}/mês</div>
+    ${db.config.metaMotivo?`<div class="motivo">"${esc(db.config.metaMotivo)}"</div>`:''}
+    <div class="meta-prog"><div class="meta-prog-fill" style="width:${prog}%"></div></div>
+    <div class="meta-nums"><span>${money(Math.max(0,lucroMes))} conquistado</span><span>${pct(prog)}</span></div>
+    <div style="font-size:13.5px;margin-top:10px;opacity:.95">${
+      prog>=100?'🎉 Você bateu a meta deste mês! Que orgulho. Já pensou em subir um pouco a régua?':
+      falta>0?`Faltam <b>${money(falta)}</b> pra fechar o mês. Você consegue, um passo de cada vez. 💪`:''
+    }</div>`;
+}
+
+/* ============ CONFIG ============ */
+function carregarConfigForm(){
+  const c=db.config;
+  document.getElementById('cfg_ml_com').value=c.ML.com;
+  document.getElementById('cfg_ml_fixo').value=c.ML.fixo;
+  document.getElementById('cfg_ml_frete').value=c.ML.freteMin;
+  document.getElementById('cfg_sh_com').value=c.Shopee.com;
+  document.getElementById('cfg_sh_fixo').value=c.Shopee.fixo;
+  document.getElementById('cfg_sh_teto').value=c.Shopee.teto;
+  document.getElementById('cfg_meta').value=c.metaValor||'';
+  document.getElementById('cfg_motivo').value=c.metaMotivo||'';
+}
+function salvarTaxas(){
+  const c=db.config;
+  c.ML.com=parseFloat(document.getElementById('cfg_ml_com').value)||0;
+  c.ML.fixo=parseFloat(document.getElementById('cfg_ml_fixo').value)||0;
+  c.ML.freteMin=parseFloat(document.getElementById('cfg_ml_frete').value)||0;
+  c.Shopee.com=parseFloat(document.getElementById('cfg_sh_com').value)||0;
+  c.Shopee.fixo=parseFloat(document.getElementById('cfg_sh_fixo').value)||0;
+  c.Shopee.teto=parseFloat(document.getElementById('cfg_sh_teto').value)||0;
+  salvar(); toast('Taxas atualizadas ✓'); render();
+}
+function salvarMeta(){
+  db.config.metaValor=parseFloat(document.getElementById('cfg_meta').value)||0;
+  db.config.metaMotivo=document.getElementById('cfg_motivo').value.trim();
+  salvar(); toast('Meta salva 💗'); render();
+}
+
+/* ============ BACKUP ============ */
+function exportar(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='meu-negocio-backup.json';
+  a.click();
+  toast('Backup baixado 💾');
+}
+function importar(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{ const d=JSON.parse(e.target.result);
+      if(!d.produtos||!d.vendas) throw 0;
+      if(!confirm('Isso substitui os dados atuais pelos do backup. Continuar?')) return;
+      db=d; if(!db.config) db.config=carregar().config; salvar(); render(); carregarConfigForm();
+      toast('Backup restaurado ✓');
+    }catch(err){ toast('Arquivo inválido 😕'); }
+  };
+  r.readAsText(f);
+}
+
+/* ============ UTIL ============ */
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function hoje(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtData(s){ const [y,m,d]=s.split('-'); return d+'/'+m; }
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESESL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function nomeMes(m){ const [y,mm]=m.split('-'); return MESESL[+mm-1]+' '+y; }
+function nomeMesCurto(m){ const [y,mm]=m.split('-'); return MESES[+mm-1]+'/'+y.slice(2); }
+
+/* ============ RENDER GERAL ============ */
+function render(){
+  renderFiltroMes();
+  preencheSelects();
+  renderProdutos();
+  renderVendas();
+  renderDespesas();
+  renderPainel();
+}
+document.getElementById('v_data').value=hoje();
+document.getElementById('d_data').value=hoje();
+carregarConfigForm();
+render();
+</script>
+</body>
+</html>
